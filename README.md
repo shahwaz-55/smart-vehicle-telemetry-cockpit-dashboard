@@ -60,19 +60,19 @@ It simulates vehicle parameters and provides real-time dashboard updates, health
 ## 📸 Application Screenshots
 
 ### 1. Cockpit Dashboard
-![Cockpit Dashboard](screenshots/cockpit-dashboard.webp)
+![Cockpit Dashboard](screenshots/img%201%20.jpeg)
 
 ### 2. Vehicle Health Monitoring
-![Vehicle Health](screenshots/vehicle-health.webp)
+![Vehicle Health](screenshots/img%202%20.jpeg)
 
 ### 3. Trip Analytics
-![Trip Analytics](screenshots/trip-analytics.webp)
+![Trip Analytics](screenshots/img%203.jpeg)
 
 ### 4. Sensor Diagnostics
-![Sensor Diagnostics](screenshots/sensor-diagnostics.webp)
+![Sensor Diagnostics](screenshots/img%204.jpeg)
 
 ### 5. Sensor Fault Overview & Diagnostic History
-![Sensor Fault History](screenshots/sensor-fault-history.webp)
+![Sensor Fault History](screenshots/img%205.jpeg)
 
 
 ## 🛠️ Technology Stack
