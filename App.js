@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   View,
   Text,
@@ -208,6 +209,7 @@ export default function App() {
   const [telemetry, setTelemetry] = useState(initialTelemetry);
   const [driveMode, setDriveMode] = useState("Normal");
   const [diagnosticHistory, setDiagnosticHistory] = useState([]);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
   const [showAllHistory, setShowAllHistory] = useState(false);
 
   const previousFaultsRef = useRef({});
@@ -216,6 +218,48 @@ export default function App() {
   telemetry.elapsedSeconds > 0
     ? telemetry.distance / (telemetry.elapsedSeconds / 3600)
     : 0;
+  useEffect(() => {
+  const loadDiagnosticHistory = async () => {
+    try {
+      const savedHistory = await AsyncStorage.getItem(
+        "diagnosticHistory"
+      );
+
+      if (savedHistory) {
+        const parsedHistory = JSON.parse(savedHistory);
+
+        if (Array.isArray(parsedHistory)) {
+          setDiagnosticHistory(parsedHistory);
+        }
+      }
+    } catch (error) {
+      console.log("Failed to load diagnostic history:", error);
+    } finally {
+      setHistoryLoaded(true);
+    }
+  };
+
+  loadDiagnosticHistory();
+}, []);
+
+useEffect(() => {
+  if (!historyLoaded) return;
+
+  const saveDiagnosticHistory = async () => {
+    try {
+      await AsyncStorage.setItem(
+        "diagnosticHistory",
+        JSON.stringify(diagnosticHistory)
+      );
+    } catch (error) {
+      console.log("Failed to save diagnostic history:", error);
+    }
+  };
+
+  saveDiagnosticHistory();
+}, [diagnosticHistory, historyLoaded]);
+
+  
 
   useEffect(() => {
   if (!running) return undefined;
@@ -273,7 +317,10 @@ export default function App() {
 
   const alerts = getVehicleAlerts(telemetry);
   const diagnostics = getSensorDiagnostics(telemetry);
-  useEffect(() => {
+  
+useEffect(() => {
+  if (!historyLoaded) return;
+
   const previousFaults = previousFaultsRef.current;
   const currentFaults = {};
   const newEvents = [];
@@ -329,7 +376,9 @@ export default function App() {
   telemetry.battery,
   telemetry.fuel,
   telemetry.temperature,
+  historyLoaded,
 ]);
+
   const activeFaultCount = diagnostics.faultCount;
   const criticalFaultCount = diagnostics.activeFaults.filter(
   (fault) => fault.severity === "critical"
@@ -801,16 +850,7 @@ const tripDuration = `${String(tripMinutes).padStart(2, "0")}:${String(
       </View>
     ))
   )}
-  {diagnosticHistory.length > 3 && (
-  <TouchableOpacity
-    style={styles.historyToggle}
-    onPress={() => setShowAllHistory((prev) => !prev)}
-  >
-    <Text style={styles.historyToggleText}>
-      {showAllHistory ? "Show Less" : "View All History"}
-    </Text>
-  </TouchableOpacity>
-)}
+  
 </View>
 <View style={styles.historySection}>
   <View style={styles.historyHeader}>
