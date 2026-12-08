@@ -56,6 +56,25 @@ It simulates vehicle parameters and provides real-time dashboard updates, health
 - Stores diagnostic history locally using AsyncStorage.
 - Displays recent events and supports viewing the full history.
 
+
+## 📸 Application Screenshots
+
+### 1. Cockpit Dashboard
+![Cockpit Dashboard](screenshots/cockpit-dashboard.webp)
+
+### 2. Vehicle Health Monitoring
+![Vehicle Health](screenshots/vehicle-health.webp)
+
+### 3. Trip Analytics
+![Trip Analytics](screenshots/trip-analytics.webp)
+
+### 4. Sensor Diagnostics
+![Sensor Diagnostics](screenshots/sensor-diagnostics.webp)
+
+### 5. Sensor Fault Overview & Diagnostic History
+![Sensor Fault History](screenshots/sensor-fault-history.webp)
+
+
 ## 🛠️ Technology Stack
 
 - **React Native** – Mobile application development
