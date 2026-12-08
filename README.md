@@ -57,22 +57,23 @@ It simulates vehicle parameters and provides real-time dashboard updates, health
 - Displays recent events and supports viewing the full history.
 
 
+
 ## 📸 Application Screenshots
 
-### 1. Cockpit Dashboard
-![Cockpit Dashboard](screenshots/img%201%20.jpeg)
+<p align="center">
+  <img src="screenshots/img%201%20.jpeg" width="220" alt="Cockpit Dashboard" />
+  <img src="screenshots/img%202%20.jpeg" width="220" alt="Vehicle Health Monitoring" />
+</p>
 
-### 2. Vehicle Health Monitoring
-![Vehicle Health](screenshots/img%202%20.jpeg)
+<p align="center">
+  <img src="screenshots/img%203.jpeg" width="220" alt="Trip Analytics" />
+  <img src="screenshots/img%204.jpeg" width="220" alt="Sensor Diagnostics" />
+</p>
 
-### 3. Trip Analytics
-![Trip Analytics](screenshots/img%203.jpeg)
+<p align="center">
+  <img src="screenshots/img%205.jpeg" width="220" alt="Sensor Fault Overview and Diagnostic History" />
+</p>
 
-### 4. Sensor Diagnostics
-![Sensor Diagnostics](screenshots/img%204.jpeg)
-
-### 5. Sensor Fault Overview & Diagnostic History
-![Sensor Fault History](screenshots/img%205.jpeg)
 
 
 ## 🛠️ Technology Stack
