@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import {
   View,
   Text,
@@ -94,24 +94,65 @@ function getSensorDiagnostics(telemetry) {
       value: telemetry.rpm,
       unit: "RPM",
       healthy: telemetry.rpm < 6000,
+      severity: telemetry.rpm >= 6000 ? "critical" : "normal",
+      message:
+        telemetry.rpm >= 6000
+          ? "Engine RPM is above the safe demo threshold"
+          : "Engine sensor operating normally",
     },
     {
       name: "Battery Sensor",
       value: telemetry.battery,
       unit: "V",
       healthy: telemetry.battery >= 12.2,
+      severity:
+        telemetry.battery < 11.8
+          ? "critical"
+          : telemetry.battery < 12.2
+          ? "warning"
+          : "normal",
+      message:
+        telemetry.battery < 11.8
+          ? "Critical battery voltage detected"
+          : telemetry.battery < 12.2
+          ? "Battery voltage is low"
+          : "Battery sensor operating normally",
     },
     {
       name: "Fuel Sensor",
       value: telemetry.fuel,
       unit: "%",
       healthy: telemetry.fuel > 15,
+      severity:
+        telemetry.fuel <= 15
+          ? "critical"
+          : telemetry.fuel <= 25
+          ? "warning"
+          : "normal",
+      message:
+        telemetry.fuel <= 15
+          ? "Critical fuel level detected"
+          : telemetry.fuel <= 25
+          ? "Fuel level is low"
+          : "Fuel sensor operating normally",
     },
     {
       name: "Temperature Sensor",
       value: telemetry.temperature,
       unit: "°C",
       healthy: telemetry.temperature < 95,
+      severity:
+        telemetry.temperature >= 100
+          ? "critical"
+          : telemetry.temperature >= 95
+          ? "warning"
+          : "normal",
+      message:
+        telemetry.temperature >= 100
+          ? "Critical engine temperature detected"
+          : telemetry.temperature >= 95
+          ? "Engine temperature is elevated"
+          : "Temperature sensor operating normally",
     },
   ];
 
@@ -119,11 +160,17 @@ function getSensorDiagnostics(telemetry) {
     (sensor) => sensor.healthy
   ).length;
 
+  const activeFaults = sensors.filter(
+    (sensor) => !sensor.healthy
+  );
+
   return {
     sensors,
     healthPercentage: Math.round(
       (healthyCount / sensors.length) * 100
     ),
+    activeFaults,
+    faultCount: activeFaults.length,
   };
 }
 
@@ -160,6 +207,10 @@ export default function App() {
   const [running, setRunning] = useState(false);
   const [telemetry, setTelemetry] = useState(initialTelemetry);
   const [driveMode, setDriveMode] = useState("Normal");
+  const [diagnosticHistory, setDiagnosticHistory] = useState([]);
+  const [showAllHistory, setShowAllHistory] = useState(false);
+
+  const previousFaultsRef = useRef({});
   
   const averageSpeed =
   telemetry.elapsedSeconds > 0
@@ -222,6 +273,67 @@ export default function App() {
 
   const alerts = getVehicleAlerts(telemetry);
   const diagnostics = getSensorDiagnostics(telemetry);
+  useEffect(() => {
+  const previousFaults = previousFaultsRef.current;
+  const currentFaults = {};
+  const newEvents = [];
+
+  diagnostics.activeFaults.forEach((fault) => {
+    currentFaults[fault.name] = fault;
+
+    const previousFault = previousFaults[fault.name];
+
+    if (!previousFault) {
+      newEvents.push({
+        id: `${Date.now()}-${fault.name}`,
+        name: fault.name,
+        severity: fault.severity,
+        message: fault.message,
+        status: "ACTIVE",
+        timestamp: new Date().toLocaleString(),
+      });
+    } else if (previousFault.severity !== fault.severity) {
+      newEvents.push({
+        id: `${Date.now()}-${fault.name}`,
+        name: fault.name,
+        severity: fault.severity,
+        message: `Severity changed: ${fault.message}`,
+        status: "UPDATED",
+        timestamp: new Date().toLocaleString(),
+      });
+    }
+  });
+
+  Object.keys(previousFaults).forEach((name) => {
+    if (!currentFaults[name]) {
+      newEvents.push({
+        id: `${Date.now()}-${name}-resolved`,
+        name,
+        severity: previousFaults[name].severity,
+        message: `${name} returned to normal`,
+        status: "RESOLVED",
+        timestamp: new Date().toLocaleString(),
+      });
+    }
+  });
+
+  previousFaultsRef.current = currentFaults;
+
+  if (newEvents.length > 0) {
+    setDiagnosticHistory((current) =>
+      [...newEvents, ...current].slice(0, 20)
+    );
+  }
+}, [
+  telemetry.rpm,
+  telemetry.battery,
+  telemetry.fuel,
+  telemetry.temperature,
+]);
+  const activeFaultCount = diagnostics.faultCount;
+  const criticalFaultCount = diagnostics.activeFaults.filter(
+  (fault) => fault.severity === "critical"
+).length;
   const tripMinutes = Math.floor(telemetry.elapsedSeconds / 60);
 
 const tripSeconds = Math.floor(telemetry.elapsedSeconds % 60);
@@ -630,6 +742,146 @@ const tripDuration = `${String(tripMinutes).padStart(2, "0")}:${String(
       </Text>
     </View>
   ))}
+</View>
+
+<View style={styles.faultSection}>
+  <Text style={styles.faultTitle}>
+    Sensor Fault Overview
+  </Text>
+
+  <View style={styles.faultSummary}>
+    <View style={styles.faultCard}>
+      <Text style={styles.faultNumber}>
+        {activeFaultCount}
+      </Text>
+      <Text style={styles.faultLabel}>
+        Active Faults
+      </Text>
+    </View>
+
+    <View style={styles.faultCard}>
+      <Text style={[styles.faultNumber, { color: "#DC2626" }]}>
+        {criticalFaultCount}
+      </Text>
+      <Text style={styles.faultLabel}>
+        Critical Faults
+      </Text>
+    </View>
+  </View>
+
+  {diagnostics.activeFaults.length === 0 ? (
+    <Text style={styles.noFaultText}>
+      All sensors are operating normally.
+    </Text>
+  ) : (
+    diagnostics.activeFaults.map((fault) => (
+      <View key={fault.name} style={styles.faultItem}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.faultSensorName}>
+            {fault.name}
+          </Text>
+          <Text style={styles.faultMessage}>
+            {fault.message}
+          </Text>
+        </View>
+
+        <Text
+          style={[
+            styles.faultSeverity,
+            {
+              color:
+                fault.severity === "critical"
+                  ? "#DC2626"
+                  : "#D97706",
+            },
+          ]}
+        >
+          {fault.severity.toUpperCase()}
+        </Text>
+      </View>
+    ))
+  )}
+  {diagnosticHistory.length > 3 && (
+  <TouchableOpacity
+    style={styles.historyToggle}
+    onPress={() => setShowAllHistory((prev) => !prev)}
+  >
+    <Text style={styles.historyToggleText}>
+      {showAllHistory ? "Show Less" : "View All History"}
+    </Text>
+  </TouchableOpacity>
+)}
+</View>
+<View style={styles.historySection}>
+  <View style={styles.historyHeader}>
+    <Text style={styles.historyTitle}>
+      Diagnostic History
+    </Text>
+
+    <Text style={styles.historyCount}>
+      {diagnosticHistory.length} Events
+    </Text>
+  </View>
+
+  {diagnosticHistory.length === 0 ? (
+    <Text style={styles.emptyHistory}>
+      No diagnostic events recorded yet.
+    </Text>
+  ) : (
+    (showAllHistory
+  ? diagnosticHistory
+  : diagnosticHistory.slice(0, 3)
+).map((event) => (
+      <View key={event.id} style={styles.historyItem}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.historySensor}>
+            {event.name}
+          </Text>
+
+          <Text style={styles.historyMessage}>
+            {event.message}
+          </Text>
+
+          <Text style={styles.historyTimestamp}>
+            {event.timestamp}
+          </Text>
+        </View>
+
+        <View>
+          <Text
+            style={[
+              styles.historyStatus,
+              {
+                color:
+                  event.status === "RESOLVED"
+                    ? "#16A34A"
+                    : event.severity === "critical"
+                    ? "#DC2626"
+                    : "#D97706",
+              },
+            ]}
+          >
+            {event.status}
+          </Text>
+
+          <Text style={styles.historySeverity}>
+            {event.severity.toUpperCase()}
+          </Text>
+        </View>
+      </View>
+        ))
+  )}
+
+  {diagnosticHistory.length > 3 && (
+    <TouchableOpacity
+      style={styles.historyToggle}
+      onPress={() => setShowAllHistory((prev) => !prev)}
+    >
+      <Text style={styles.historyToggleText}>
+        {showAllHistory ? "Show Less" : "View All History"}
+      </Text>
+    </TouchableOpacity>
+  )}
 </View>
 
         <View style={styles.controls}>
@@ -1253,5 +1505,169 @@ sensorValue: {
 sensorStatus: {
   fontSize: 12,
   fontWeight: "bold",
+},
+faultSection: {
+  backgroundColor: "#FFFFFF",
+  marginHorizontal: 16,
+  marginTop: 20,
+  padding: 16,
+  borderRadius: 16,
+  borderWidth: 1,
+  borderColor: "#E2E8F0",
+},
+
+faultTitle: {
+  fontSize: 20,
+  fontWeight: "bold",
+  color: "#0F172A",
+  marginBottom: 16,
+},
+
+faultSummary: {
+  flexDirection: "row",
+  gap: 12,
+  marginBottom: 16,
+},
+
+faultCard: {
+  flex: 1,
+  backgroundColor: "#F8FAFC",
+  padding: 14,
+  borderRadius: 12,
+  alignItems: "center",
+},
+
+faultNumber: {
+  fontSize: 26,
+  fontWeight: "bold",
+  color: "#0F172A",
+},
+
+faultLabel: {
+  fontSize: 12,
+  color: "#64748B",
+  marginTop: 4,
+},
+
+faultItem: {
+  flexDirection: "row",
+  justifyContent: "space-between",
+  alignItems: "center",
+  paddingVertical: 14,
+  borderTopWidth: 1,
+  borderTopColor: "#E2E8F0",
+},
+
+faultSensorName: {
+  fontSize: 14,
+  fontWeight: "bold",
+  color: "#1E293B",
+},
+
+faultMessage: {
+  fontSize: 12,
+  color: "#64748B",
+  marginTop: 4,
+},
+
+faultSeverity: {
+  fontSize: 11,
+  fontWeight: "bold",
+  marginLeft: 8,
+},
+
+noFaultText: {
+  fontSize: 13,
+  color: "#16A34A",
+  paddingVertical: 12,
+  fontWeight: "600",
+},
+historySection: {
+  backgroundColor: "#FFFFFF",
+  marginHorizontal: 16,
+  marginTop: 20,
+  padding: 16,
+  borderRadius: 16,
+  borderWidth: 1,
+  borderColor: "#E2E8F0",
+},
+
+historyHeader: {
+  flexDirection: "row",
+  justifyContent: "space-between",
+  alignItems: "center",
+  marginBottom: 14,
+},
+
+historyTitle: {
+  fontSize: 20,
+  fontWeight: "bold",
+  color: "#0F172A",
+},
+
+historyCount: {
+  fontSize: 12,
+  color: "#64748B",
+  fontWeight: "600",
+},
+
+emptyHistory: {
+  fontSize: 13,
+  color: "#64748B",
+  paddingVertical: 16,
+  textAlign: "center",
+},
+
+historyItem: {
+  flexDirection: "row",
+  justifyContent: "space-between",
+  alignItems: "center",
+  paddingVertical: 14,
+  borderTopWidth: 1,
+  borderTopColor: "#E2E8F0",
+},
+
+historySensor: {
+  fontSize: 14,
+  fontWeight: "bold",
+  color: "#1E293B",
+},
+
+historyMessage: {
+  fontSize: 12,
+  color: "#64748B",
+  marginTop: 4,
+},
+
+historyTimestamp: {
+  fontSize: 10,
+  color: "#94A3B8",
+  marginTop: 5,
+},
+
+historyStatus: {
+  fontSize: 11,
+  fontWeight: "bold",
+  textAlign: "right",
+},
+
+historySeverity: {
+  fontSize: 10,
+  color: "#64748B",
+  marginTop: 5,
+  textAlign: "right",
+},
+historyToggle: {
+  marginTop: 12,
+  paddingVertical: 12,
+  alignItems: "center",
+  borderTopWidth: 1,
+  borderTopColor: "#E2E8F0",
+},
+
+historyToggleText: {
+  fontSize: 13,
+  fontWeight: "bold",
+  color: "#2563EB",
 },
 });
