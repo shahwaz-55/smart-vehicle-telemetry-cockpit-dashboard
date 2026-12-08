@@ -61,17 +61,17 @@ It simulates vehicle parameters and provides real-time dashboard updates, health
 ## 📸 Application Screenshots
 
 <p align="center">
-  <img src="screenshots/img%201%20.jpeg" width="220" alt="Cockpit Dashboard" />
-  <img src="screenshots/img%202%20.jpeg" width="220" alt="Vehicle Health Monitoring" />
+  <img src="screenshots/img%201%20.jpeg" width="180" alt="Cockpit Dashboard" />
+  <img src="screenshots/img%202%20.jpeg" width="180" alt="Vehicle Health Monitoring" />
 </p>
 
 <p align="center">
-  <img src="screenshots/img%203.jpeg" width="220" alt="Trip Analytics" />
-  <img src="screenshots/img%204.jpeg" width="220" alt="Sensor Diagnostics" />
+  <img src="screenshots/img%203.jpeg" width="180" alt="Trip Analytics" />
+  <img src="screenshots/img%204.jpeg" width="180" alt="Sensor Diagnostics" />
 </p>
 
 <p align="center">
-  <img src="screenshots/img%205.jpeg" width="220" alt="Sensor Fault Overview and Diagnostic History" />
+  <img src="screenshots/img%205.jpeg" width="180" alt="Sensor Fault Overview and Diagnostic History" />
 </p>
 
 
